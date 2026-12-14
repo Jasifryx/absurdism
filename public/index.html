@@ -397,8 +397,25 @@
     tick: () => tone(1500, 0.03, "square", 0.04),
     ding: () => { tone(1320, 0.5, "sine", 0.15); tone(1980, 0.4, "sine", 0.06, 0.02); },
     fanfare: () => {
-      [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, "square", 0.07, i * 0.12));
-      [523, 659, 784, 1047].forEach(f => tone(f, 0.9, "sawtooth", 0.035, 0.5));
+      if (!ac) return;
+      const brass = (m, t, dur, vol) => {
+        const f = mtof(m), lp = ac.createBiquadFilter(), g = ac.createGain();
+        lp.type = "lowpass"; lp.Q.value = 2;
+        lp.frequency.setValueAtTime(500, t); lp.frequency.linearRampToValueAtTime(3200, t + 0.06); lp.frequency.exponentialRampToValueAtTime(1600, t + 0.35);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.04); g.gain.setValueAtTime(vol * 0.85, t + Math.max(0.05, dur - 0.08));
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.25);
+        [-6, 6].forEach(det => { const o = ac.createOscillator(); o.type = "sawtooth"; o.frequency.value = f; o.detune.value = det;
+          const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 5; lg.gain.value = f * 0.004; l.connect(lg).connect(o.frequency);
+          o.connect(lp); o.start(t); o.stop(t + dur + 0.3); l.start(t); l.stop(t + dur + 0.3); });
+        lp.connect(g).connect(sfxBus);
+      };
+      const t = ac.currentTime + 0.02, b = 0.11;
+      // ta-ta-ta TAAA... then a big held chord
+      [[67, 0, .09], [67, b, .09], [67, 2 * b, .09], [72, 3 * b, .45], [67, 3 * b + .5, .12], [72, 3 * b + .66, .12]].forEach(([m, d, l]) => brass(m, t + d, l, 0.06));
+      const c = t + 3 * b + 0.84;
+      [60, 64, 67, 72, 76].forEach(m => brass(m, c, 1.3, 0.04));
+      const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(110, c); o.frequency.exponentialRampToValueAtTime(55, c + 0.6);
+      g.gain.setValueAtTime(0.5, c); g.gain.exponentialRampToValueAtTime(0.0001, c + 1); o.connect(g).connect(sfxBus); o.start(c); o.stop(c + 1.1);
     },
     buzzer: () => { tone(110, 0.9, "sawtooth", 0.14); tone(116, 0.9, "square", 0.07); },
     whoosh: () => { if (ac) noise(ac.currentTime, 0.35, 0.25, "bandpass", 900, sfxBus, 0.6); },
@@ -408,15 +425,16 @@
       g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7); o.connect(g).connect(sfxBus); o.start(t); o.stop(t + 0.8); },
     applause: () => {
       if (!ac) return;
-      const dur = 3, sr = ac.sampleRate, buf = ac.createBuffer(1, sr * dur, sr), d = buf.getChannelData(0);
-      for (let c = 0; c < 450; c++) {
-        const start = Math.floor(Math.random() * (dur - 0.6) * sr * (0.4 + 0.6 * Math.random())), len = Math.floor(sr * 0.012);
-        for (let i = 0; i < len && start + i < d.length; i++) d[start + i] += (Math.random() * 2 - 1) * Math.exp(-i / (len / 4)) * 0.5;
+      const t0 = ac.currentTime, out = ac.createBiquadFilter(), g = ac.createGain();
+      out.type = "lowpass"; out.frequency.value = 3500; g.gain.value = 0.9; out.connect(g).connect(sfxBus);
+      for (let i = 0; i < 260; i++) {
+        const u = Math.random(), t = t0 + Math.pow(u, 0.8) * 2.6;
+        const f = ac.createBiquadFilter(), cg = ac.createGain(), src = ac.createBufferSource();
+        src.buffer = noiseBuf; f.type = "bandpass"; f.frequency.value = 900 + Math.random() * 1400; f.Q.value = 2.5;
+        const v = 0.35 * (1 - u * 0.7);
+        cg.gain.setValueAtTime(0, t); cg.gain.linearRampToValueAtTime(v, t + 0.002); cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+        src.connect(f).connect(cg).connect(out); src.start(t, Math.random() * 0.9); src.stop(t + 0.06);
       }
-      const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-      src.buffer = buf; f.type = "bandpass"; f.frequency.value = 1800; f.Q.value = 0.6;
-      g.gain.setValueAtTime(0.9, ac.currentTime); g.gain.linearRampToValueAtTime(0.0001, ac.currentTime + dur);
-      src.connect(f).connect(g).connect(sfxBus); src.start();
     }
   };
 
@@ -672,7 +690,7 @@
       w.spinning = false; ptr.classList.remove("wiggle"); setMusic(null); sfx.ding(); sfx.boom();
       setTimeout(() => {
         $("#revealName").textContent = PICKS[k].toUpperCase(); reveal.classList.add("show");
-        sfx.fanfare(); burst(220); setTimeout(() => { sfx.applause(); setMusic("lobby"); }, 700);
+        sfx.fanfare(); burst(220); setTimeout(() => setMusic("lobby"), 2200);
         gates[cur] = true; updateNav();
       }, 600);
     });
