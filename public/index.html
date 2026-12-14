@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Absurd Show</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Bungee+Shade&family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Inter:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --red:#b3121b; --deep:#6e0a0a; --gold:#f5c542; --gold2:#ffdf7a;
+    --cream:#f3e6cc; --ink:#140c09; --brown:#2a1a14;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#000;color:var(--cream);
+    font-family:Inter,system-ui,sans-serif}
+  body{
+    background:
+      radial-gradient(ellipse 60% 55% at 50% 40%, rgba(255,220,140,.16), transparent 70%),
+      radial-gradient(ellipse at 50% 120%, #3a0707 0%, #120404 55%, #000 100%);
+  }
+  /* curtains */
+  .curtain{position:fixed;top:0;bottom:0;width:7vw;z-index:1;pointer-events:none;
+    background:repeating-linear-gradient(90deg,#5a0606 0 1.2vw,#8f0f0a 1.2vw 2.2vw,#4a0505 2.2vw 3.2vw);
+    box-shadow:inset -20px 0 40px rgba(0,0,0,.6)}
+  .curtain.l{left:0}
+  .curtain.r{right:0;transform:scaleX(-1)}
+  .valance{position:fixed;top:0;left:0;right:0;height:3.2vh;z-index:2;pointer-events:none;
+    background:linear-gradient(#8f0f0a,#5a0606);border-bottom:3px solid var(--gold);
+    box-shadow:0 6px 20px rgba(0,0,0,.6)}
+
+  #stage{position:fixed;inset:3.2vh 7vw 9vh 7vw;z-index:3;display:flex;align-items:center;justify-content:center}
+  section{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:2vh 2vw;gap:2.2vh}
+  section.active{display:flex;animation:pop .55s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+
+  /* marquee sign */
+  .marquee{position:relative;padding:3.5vmin 6vmin;border-radius:3vmin;
+    background:linear-gradient(#8f0f0a,#5a0606);border:.6vmin solid var(--gold);
+    box-shadow:0 0 0 .5vmin #3a0505, 0 0 6vmin rgba(245,197,66,.35), inset 0 0 4vmin rgba(0,0,0,.5)}
+  .bulbs{position:absolute;inset:-.3vmin;border-radius:3vmin;pointer-events:none}
+  .bulb{position:absolute;width:1.5vmin;height:1.5vmin;border-radius:50%;background:#fff6c8;
+    box-shadow:0 0 1.2vmin 0.4vmin #ffd75e;animation:blink 1s infinite steps(1)}
+  .bulb.odd{animation-delay:.5s}
+  @keyframes blink{0%{opacity:1}50%{opacity:.25;box-shadow:none}}
+
+  .bigtitle{font-family:"Bungee Shade","Bungee",Impact,sans-serif;font-size:11vmin;line-height:.95;color:var(--gold);
+    text-shadow:0 .6vmin 0 #7a4b00,0 0 4vmin rgba(245,197,66,.5)}
+  .title{font-family:Bungee,Impact,sans-serif;font-size:7vmin;line-height:1;color:var(--gold);
+    text-shadow:0 .5vmin 0 #6b3a00,0 0 3vmin rgba(245,197,66,.4)}
+  .kicker{font-family:Bungee,Impact,sans-serif;font-size:2.6vmin;letter-spacing:.5vmin;color:var(--cream);opacity:.9}
+  .serif{font-family:"Cormorant Garamond",Georgia,serif}
+  .lead{font-size:3.6vmin;max-width:70vw;line-height:1.35;color:var(--cream)}
+  .lead b{color:var(--gold2)}
+  .host{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:3.2vmin;color:var(--cream);opacity:.85}
+
+  .btn{font-family:Bungee,Impact,sans-serif;font-size:3.4vmin;padding:1.6vmin 4.5vmin;border-radius:10vmin;cursor:pointer;
+    color:var(--ink);background:linear-gradient(#ffe27d,#f5c542 50%,#d99a12);border:.45vmin solid #fff3b8;
+    box-shadow:0 .8vmin 0 #8a5a00,0 1.2vmin 3vmin rgba(0,0,0,.6);transition:transform .08s,box-shadow .08s}
+  .btn:hover{filter:brightness(1.08)}
+  .btn:active{transform:translateY(.6vmin);box-shadow:0 .2vmin 0 #8a5a00,0 .6vmin 2vmin rgba(0,0,0,.6)}
+  .btn:disabled{opacity:.4;cursor:default;transform:none}
+  .btn.red{color:var(--cream);background:linear-gradient(#e0333b,#b3121b 50%,#7d0a0f);border-color:#ff8f8f;
+    box-shadow:0 .8vmin 0 #4a0505,0 1.2vmin 3vmin rgba(0,0,0,.6)}
+  .btn.small{font-size:2.2vmin;padding:1vmin 2.8vmin}
+
+  /* wheel */
+  .wheelwrap{position:relative;width:min(62vh,46vw);aspect-ratio:1}
+  .wheelwrap canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 1.5vmin 3vmin rgba(0,0,0,.7))}
+  .pointer{position:absolute;top:-2.2vmin;left:50%;transform:translateX(-50%);width:0;height:0;z-index:2;
+    border-left:2.6vmin solid transparent;border-right:2.6vmin solid transparent;border-top:5vmin solid var(--gold);
+    filter:drop-shadow(0 .6vmin .4vmin rgba(0,0,0,.7))}
+  .pointer.wiggle{animation:wig .08s infinite alternate}
+  @keyframes wig{to{transform:translateX(-50%) rotate(-8deg)}}
+  .spinrow{display:flex;gap:4vw;align-items:center;justify-content:center}
+  .spinside{display:flex;flex-direction:column;gap:2.5vh;align-items:center;max-width:26vw}
+
+  /* reveal */
+  .reveal{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;flex-direction:column;gap:3vh;
+    background:radial-gradient(circle at 50% 45%,#5a3a08 0%,#1a0a04 55%,#000 100%)}
+  .reveal.show{display:flex}
+  .reveal .name{font-family:"Bungee Shade",Bungee,Impact,sans-serif;font-size:17vmin;color:var(--gold);
+    text-shadow:0 1vmin 0 #7a4b00,0 0 6vmin rgba(255,215,94,.8);animation:zoom .7s cubic-bezier(.2,1.6,.4,1)}
+  .reveal .cod{font-family:Bungee,Impact,sans-serif;font-size:5vmin;color:var(--cream);animation:zoom .9s .25s both cubic-bezier(.2,1.6,.4,1)}
+  @keyframes zoom{from{transform:scale(.2) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+  .rays{position:absolute;width:160vmax;height:160vmax;left:50%;top:45%;transform:translate(-50%,-50%);z-index:-1;opacity:.25;
+    background:repeating-conic-gradient(from 0deg,var(--gold) 0 6deg,transparent 6deg 18deg);animation:spin 20s linear infinite}
+  @keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+
+  /* task card */
+  .roundtag{font-family:Bungee,Impact,sans-serif;font-size:2.6vmin;padding:.8vmin 2.4vmin;border-radius:5vmin;
+    background:var(--cream);color:var(--deep);letter-spacing:.3vmin}
+  .roundtag.r2{background:var(--gold);color:var(--ink)}
+  .card{background:linear-gradient(#f8eed8,#e9d9b6);color:var(--ink);border-radius:2.5vmin;padding:3vmin 4.5vmin;
+    max-width:62vw;border:.5vmin solid var(--gold);box-shadow:0 1.5vmin 4vmin rgba(0,0,0,.6);position:relative}
+  .card h2{font-family:Bungee,Impact,sans-serif;font-size:6vmin;color:var(--red);line-height:1}
+  .card p{font-size:3.2vmin;line-height:1.35;margin-top:1.5vmin}
+  .card .rules{display:flex;gap:1.5vmin;justify-content:center;margin-top:2vmin;flex-wrap:wrap}
+  .card .rules span{font-family:Bungee,Impact,sans-serif;font-size:2vmin;background:var(--ink);color:var(--cream);
+    padding:.6vmin 1.6vmin;border-radius:3vmin}
+  .who{font-family:Bungee,Impact,sans-serif;font-size:3.4vmin;color:var(--gold2)}
+
+  /* timer */
+  .timer{display:flex;align-items:center;gap:2.5vmin}
+  .ring{position:relative;width:13vmin;height:13vmin}
+  .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .ring circle{fill:none;stroke-width:9}
+  .ring .bg{stroke:rgba(255,255,255,.15)}
+  .ring .fg{stroke:var(--gold);stroke-linecap:round;transition:stroke-dashoffset .25s linear,stroke .3s}
+  .ring .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-family:Bungee,Impact,sans-serif;font-size:4.6vmin;color:var(--cream)}
+  .ring.done .fg{stroke:#ff4d4d}
+  .ring.done{animation:shake .4s 3}
+  @keyframes shake{25%{transform:translateX(-1vmin)}75%{transform:translateX(1vmin)}}
+  .tbtns{display:flex;flex-direction:column;gap:1.2vmin}
+
+  /* meanings */
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6vmin;max-width:80vw}
+  .meaning{background:linear-gradient(#2c1b14,#1a0f0b);border:.4vmin solid #6b4a1a;border-radius:2vmin;padding:1.8vmin 1.6vmin;
+    cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s;text-align:center}
+  .meaning:hover{transform:translateY(-.6vmin);border-color:var(--gold)}
+  .meaning .em{font-size:5vmin;line-height:1}
+  .meaning .t{font-family:Bungee,Impact,sans-serif;font-size:2.3vmin;color:var(--gold);margin-top:.8vmin}
+  .meaning .d{font-size:1.85vmin;color:var(--cream);opacity:.85;margin-top:.5vmin;line-height:1.3}
+  .meaning.flash{border-color:var(--gold);box-shadow:0 0 3vmin rgba(245,197,66,.8);background:linear-gradient(#5a3a12,#2c1b14)}
+  .meaning.chosen{border-color:var(--gold2);background:linear-gradient(#f5c542,#d99a12);transform:scale(1.07);
+    box-shadow:0 0 5vmin rgba(255,215,94,.9)}
+  .meaning.chosen .t,.meaning.chosen .d{color:var(--ink);opacity:1}
+  .meaning.own{border-style:dashed}
+  .sub{font-size:2.6vmin;color:var(--cream);opacity:.9}
+  .row{display:flex;gap:3vw;align-items:center;justify-content:center;flex-wrap:wrap}
+
+  /* debrief */
+  .qnum{font-family:Bungee,Impact,sans-serif;font-size:3vmin;color:var(--cream);letter-spacing:.4vmin}
+  .question{font-family:Bungee,Impact,sans-serif;font-size:6.2vmin;line-height:1.15;color:var(--gold);max-width:72vw;
+    text-shadow:0 .5vmin 0 #6b3a00}
+  .answer{font-size:4vmin;background:var(--cream);color:var(--ink);border-radius:2vmin;padding:2vmin 4vmin;max-width:64vw;
+    border:.5vmin solid var(--gold);display:none;line-height:1.3}
+  .answer.show{display:block;animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+  .answer b{color:var(--red)}
+  .quote{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:7vmin;color:var(--cream);line-height:1.1;max-width:70vw}
+  .attrib{font-family:Bungee,Impact,sans-serif;font-size:2.4vmin;color:var(--gold);letter-spacing:.4vmin}
+
+  /* bottom bar */
+  #bar{position:fixed;left:0;right:0;bottom:0;height:9vh;z-index:5;display:flex;align-items:center;justify-content:space-between;
+    padding:0 8vw;background:linear-gradient(transparent,rgba(0,0,0,.85) 40%)}
+  #dots{display:flex;gap:1vmin}
+  #dots i{width:1.3vmin;height:1.3vmin;border-radius:50%;background:rgba(255,255,255,.25);display:block}
+  #dots i.on{background:var(--gold);box-shadow:0 0 1vmin var(--gold)}
+  .ctl{display:flex;gap:1vmin}
+  .icon{font-size:2.2vmin;width:5.5vmin;height:5.5vmin;border-radius:50%;border:.3vmin solid rgba(255,255,255,.3);
+    background:rgba(0,0,0,.4);color:var(--cream);cursor:pointer}
+  .icon:hover{border-color:var(--gold)}
+
+  #confetti{position:fixed;inset:0;z-index:30;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="valance"></div>
+<div class="curtain l"></div><div class="curtain r"></div>
+
+<main id="stage">
+
+  <!-- 0 TITLE -->
+  <section data-name="title">
+    <div class="kicker">LIVE FROM DRAMA 30</div>
+    <div class="marquee" data-bulbs>
+      <div class="bigtitle">THE ABSURD<br>SHOW</div>
+    </div>
+    <div class="host">Hosted by Jase &amp; Violette</div>
+    <button class="btn" data-next>LET'S PLAY!</button>
+  </section>
+
+  <!-- 1 PREMISE -->
+  <section data-name="premise">
+    <div class="kicker">TONIGHT'S BIG QUESTION</div>
+    <p class="lead">So you now know what absurdism is: life has <b>no inherent meaning</b>, and the universe provides <b>no answer</b>.</p>
+    <p class="lead">You may agree with this. But does that mean life is <b>worthless</b>, and has <b>no point</b>?</p>
+    <div class="title" style="font-size:9vmin">LET'S FIND OUT!</div>
+    <button class="btn" data-next>FIND ME A VOLUNTEER</button>
+  </section>
+
+  <!-- 2 SPIN 1 -->
+  <section data-name="spin1" data-gate>
+    <div class="spinrow">
+      <div class="spinside">
+        <div class="kicker">CONTESTANT</div>
+        <div class="title" style="font-size:9vmin">#1</div>
+        <div class="sub">The Wheel of Volunteers decides who comes on down!</div>
+        <button class="btn red" data-spin="0">SPIN!</button>
+      </div>
+      <div class="wheelwrap"><div class="pointer"></div><canvas id="wheel0"></canvas></div>
+    </div>
+  </section>
+
+  <!-- 3 V1 R1 -->
+  <section data-name="v1r1">
+    <div class="roundtag">ROUND 1 · NO MEANING</div>
+    <div class="who">DEVIN, YOUR TASK IS...</div>
+    <div class="card">
+      <h2>THE BOULDER</h2>
+      <p>Push a pencil across the stage <b>using only your nose</b>.<br>When you reach the end, it goes back to the start. Again.</p>
+      <div class="rules"><span>NO TALKING</span><span>NO STYLE</span><span>NO REASON</span></div>
+    </div>
+    <div class="timer" data-timer="45"></div>
+  </section>
+
+  <!-- 4 V1 R2 -->
+  <section data-name="v1r2">
+    <div class="roundtag r2">ROUND 2 · YOUR MEANING</div>
+    <div class="who">SAME TASK. STILL POINTLESS. BUT NOW <span style="color:var(--cream)">YOU</span> DECIDE WHAT IT MEANS.</div>
+    <div class="grid" data-meanings="v1"></div>
+    <div class="row">
+      <button class="btn small red" data-mystery="v1">MYSTERY MEANING</button>
+      <div class="timer" data-timer="45"></div>
+    </div>
+  </section>
+
+  <!-- 5 SPIN 2 -->
+  <section data-name="spin2" data-gate>
+    <div class="spinrow">
+      <div class="spinside">
+        <div class="kicker">CONTESTANT</div>
+        <div class="title" style="font-size:9vmin">#2</div>
+        <div class="sub">Round of applause for Devin! Now, who's next?</div>
+        <button class="btn red" data-spin="1">SPIN!</button>
+      </div>
+      <div class="wheelwrap"><div class="pointer"></div><canvas id="wheel1"></canvas></div>
+    </div>
+  </section>
+
+  <!-- 6 V2 R1 -->
+  <section data-name="v2r1">
+    <div class="roundtag">ROUND 1 · NO MEANING</div>
+    <div class="who">GRAHAM, YOUR TASK IS...</div>
+    <div class="card">
+      <h2>THE PET ROCK</h2>
+      <p>Take your pet (an eraser) for a walk on an <b>invisible leash</b>.<br>It refuses to move. So you drag it.</p>
+      <div class="rules"><span>NO TALKING</span><span>NO STYLE</span><span>NO REASON</span></div>
+    </div>
+    <div class="timer" data-timer="45"></div>
+  </section>
+
+  <!-- 7 V2 R2 -->
+  <section data-name="v2r2">
+    <div class="roundtag r2">ROUND 2 · YOUR MEANING</div>
+    <div class="who">SAME PET. SAME LEASH. BUT NOW <span style="color:var(--cream)">YOU</span> DECIDE WHAT IT MEANS.</div>
+    <div class="grid" data-meanings="v2"></div>
+    <div class="row">
+      <button class="btn small red" data-mystery="v2">MYSTERY MEANING</button>
+      <div class="timer" data-timer="45"></div>
+    </div>
+  </section>
+
+  <!-- 8 BRIDGE -->
+  <section data-name="bridge">
+    <div class="kicker">BIG HAND FOR OUR CONTESTANTS!</div>
+    <div class="marquee" data-bulbs><div class="title" style="font-size:9vmin">LIGHTNING<br>ROUND</div></div>
+    <div class="sub">Three questions. Shout out your answers!</div>
+    <button class="btn" data-applause>APPLAUSE!</button>
+  </section>
+
+  <!-- 9-11 DEBRIEF -->
+  <section data-name="q1">
+    <div class="qnum">QUESTION 1 OF 3</div>
+    <div class="question">Did the task have a point, either time?</div>
+    <div class="answer">Nope! It was the <b>exact same pointless task</b> both rounds.</div>
+    <button class="btn red" data-reveal>REVEAL</button>
+  </section>
+  <section data-name="q2">
+    <div class="qnum">QUESTION 2 OF 3</div>
+    <div class="question">Which round was better to do, and to watch? Why, if nothing changed?</div>
+    <div class="answer"><b>Round 2.</b> The task didn't change. What they <b>brought to it</b> did.</div>
+    <button class="btn red" data-reveal>REVEAL</button>
+  </section>
+  <section data-name="q3">
+    <div class="qnum">QUESTION 3 OF 3</div>
+    <div class="question">So where did the meaning in Round 2 come from?</div>
+    <div class="answer">From <b>them</b>. The universe gave them no reason, so they <b>made one</b>.</div>
+    <button class="btn red" data-reveal>REVEAL</button>
+  </section>
+
+  <!-- 12 FINALE -->
+  <section data-name="finale">
+    <div class="kicker">TONIGHT'S GRAND PRIZE</div>
+    <p class="lead">Life has no built-in meaning. That doesn't make it <b>worthless</b>.<br>It makes it <b>ours to fill</b>.</p>
+    <div class="quote">"One must imagine Sisyphus happy."</div>
+    <div class="attrib">ALBERT CAMUS</div>
+    <button class="btn" data-applause>THANK YOU, CONTESTANTS!</button>
+  </section>
+
+</main>
+
+<div class="reveal" id="reveal">
+  <div class="rays"></div>
+  <div class="kicker">THE WHEEL HAS SPOKEN</div>
+  <div class="name" id="revealName">DEVIN</div>
+  <div class="cod">COME ON DOWN!</div>
+  <button class="btn" id="revealGo">LET'S GO!</button>
+</div>
+
+<nav id="bar">
+  <button class="icon" id="back" title="Back (←)">&#9664;</button>
+  <div id="dots"></div>
+  <div class="ctl">
+    <button class="icon" id="mute" title="Sound on/off (M)">&#128266;</button>
+    <button class="icon" id="full" title="Fullscreen (F)">&#9974;</button>
+    <button class="icon" id="next" title="Next (→ or Space)">&#9654;</button>
+  </div>
+</nav>
+
+<canvas id="confetti"></canvas>
+
+<script>
+(() => {
+  // ---------- class list ----------
+  const NAMES = ["Braxon","Zainab","Graham","Emma","Pal","Victor","Charlotte","Moemen","Ridley","Adeena",
+    "Devin","Rabea","David","Judah","Summer","Ethan","Alina","Juvan","Omar","Ari",
+    "Samiyya","Sean","Abdel","Katelyn","Ryan","Jerry","Arina","Aidan","Immad"];
+  const PICKS = ["Devin", "Graham"];
+
+  // ---------- sound ----------
+  let ac = null, muted = false;
+  const audio = () => { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); return ac; };
+  function tone(freq, dur, type = "square", vol = 0.08, when = 0) {
+    if (muted) return;
+    const a = audio(), t = a.currentTime + when;
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  const sfx = {
+    tick: () => tone(1500, 0.03, "square", 0.04),
+    ding: () => { tone(1320, 0.5, "sine", 0.15); tone(1980, 0.4, "sine", 0.06, 0.02); },
+    fanfare: () => {
+      [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, "square", 0.07, i * 0.12));
+      [523, 659, 784, 1047].forEach(f => tone(f, 0.9, "sawtooth", 0.035, 0.5));
+    },
+    buzzer: () => { tone(110, 0.7, "sawtooth", 0.12); tone(116, 0.7, "square", 0.06); },
+    whoosh: () => tone(300, 0.15, "triangle", 0.06),
+    applause: () => {
+      if (muted) return;
+      const a = audio(), dur = 3, sr = a.sampleRate, buf = a.createBuffer(1, sr * dur, sr), d = buf.getChannelData(0);
+      for (let c = 0; c < 450; c++) {
+        const start = Math.floor(Math.random() * (dur - 0.6) * sr * (0.4 + 0.6 * Math.random()));
+        const len = Math.floor(sr * 0.012);
+        for (let i = 0; i < len && start + i < d.length; i++) d[start + i] += (Math.random() * 2 - 1) * Math.exp(-i / (len / 4)) * 0.5;
+      }
+      const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+      src.buffer = buf; f.type = "bandpass"; f.frequency.value = 1800; f.Q.value = 0.6;
+      g.gain.setValueAtTime(0.9, a.currentTime); g.gain.linearRampToValueAtTime(0.0001, a.currentTime + dur);
+      src.connect(f).connect(g).connect(a.destination); src.start();
+    }
+  };
+
+  // ---------- confetti ----------
+  const cc = document.getElementById("confetti"), cx = cc.getContext("2d");
+  let parts = [], raf = null;
+  const sizeC = () => { cc.width = innerWidth * devicePixelRatio; cc.height = innerHeight * devicePixelRatio; };
+  sizeC(); addEventListener("resize", sizeC);
+  const COLORS = ["#f5c542", "#ffdf7a", "#b3121b", "#f3e6cc", "#ff6b6b", "#ffffff"];
+  function burst(n = 180) {
+    const W = cc.width, H = cc.height;
+    for (let i = 0; i < n; i++) {
+      const fromLeft = i % 2 === 0;
+      parts.push({
+        x: fromLeft ? 0 : W, y: H * 0.75,
+        vx: (fromLeft ? 1 : -1) * (6 + Math.random() * 14) * devicePixelRatio,
+        vy: -(12 + Math.random() * 16) * devicePixelRatio,
+        r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.4,
+        w: (6 + Math.random() * 8) * devicePixelRatio, h: (10 + Math.random() * 10) * devicePixelRatio,
+        c: COLORS[i % COLORS.length], life: 0
+      });
+    }
+    if (!raf) loop();
+  }
+  function loop() {
+    cx.clearRect(0, 0, cc.width, cc.height);
+    parts.forEach(p => {
+      p.vy += 0.45 * devicePixelRatio; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life++;
+      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c;
+      cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.life / 6))); cx.restore();
+    });
+    parts = parts.filter(p => p.y < cc.height + 50);
+    raf = parts.length ? requestAnimationFrame(loop) : (cx.clearRect(0, 0, cc.width, cc.height), null);
+  }
+
+  // ---------- marquee bulbs ----------
+  document.querySelectorAll("[data-bulbs]").forEach(m => {
+    const b = document.createElement("div"); b.className = "bulbs"; m.appendChild(b);
+    const place = () => {
+      b.innerHTML = "";
+      const W = m.offsetWidth, H = m.offsetHeight, gap = Math.max(18, Math.min(W, H) / 7);
+      const pts = [];
+      for (let x = gap / 2; x < W; x += gap) { pts.push([x, 0]); pts.push([x, H]); }
+      for (let y = gap; y < H - gap / 2; y += gap) { pts.push([0, y]); pts.push([W, y]); }
+      pts.forEach(([x, y], i) => {
+        const d = document.createElement("i"); d.className = "bulb" + (i % 2 ? " odd" : "");
+        d.style.left = `calc(${x}px - .75vmin)`; d.style.top = `calc(${y}px - .75vmin)`; b.appendChild(d);
+      });
+    };
+    m._place = place;
+  });
+  const placeBulbs = () => document.querySelectorAll("[data-bulbs]").forEach(m => m.offsetWidth && m._place());
+  addEventListener("resize", placeBulbs);
+
+  // ---------- wheel ----------
+  const TAU = Math.PI * 2;
+  const SEG = ["#b3121b", "#f5c542", "#2a1a14", "#f3e6cc"];
+  const TXT = ["#f3e6cc", "#140c09", "#f5c542", "#6e0a0a"];
+  class Wheel {
+    constructor(canvas, names) { this.c = canvas; this.x = canvas.getContext("2d"); this.names = names; this.rot = Math.random() * TAU; this.done = false; }
+    size() { const r = this.c.getBoundingClientRect(); if (!r.width) return; this.c.width = r.width * devicePixelRatio; this.c.height = r.height * devicePixelRatio; this.draw(); }
+    draw() {
+      const x = this.x, W = this.c.width, R = W / 2, n = this.names.length, s = TAU / n;
+      x.clearRect(0, 0, W, W); x.save(); x.translate(R, R);
+      // rim
+      x.beginPath(); x.arc(0, 0, R * 0.995, 0, TAU); x.fillStyle = "#f5c542"; x.fill();
+      x.beginPath(); x.arc(0, 0, R * 0.95, 0, TAU); x.fillStyle = "#6e0a0a"; x.fill();
+      for (let i = 0; i < n; i++) {
+        const a0 = -Math.PI / 2 + this.rot + i * s;
+        x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R * 0.92, a0, a0 + s); x.closePath();
+        x.fillStyle = SEG[i % 4]; x.fill(); x.strokeStyle = "rgba(0,0,0,.35)"; x.lineWidth = 1.5 * devicePixelRatio; x.stroke();
+        x.save(); x.rotate(a0 + s / 2); x.textAlign = "right"; x.textBaseline = "middle";
+        x.fillStyle = TXT[i % 4]; x.font = `700 ${Math.round(R * 0.068)}px Inter, sans-serif`;
+        x.fillText(this.names[i].toUpperCase(), R * 0.86, 0); x.restore();
+      }
+      // rim bulbs
+      for (let i = 0; i < 24; i++) {
+        const a = i / 24 * TAU; x.beginPath(); x.arc(Math.cos(a) * R * 0.965, Math.sin(a) * R * 0.965, R * 0.016, 0, TAU);
+        x.fillStyle = (i + Math.floor(performance.now() / 300)) % 2 ? "#fff6c8" : "#c9952a"; x.fill();
+      }
+      // hub
+      x.beginPath(); x.arc(0, 0, R * 0.16, 0, TAU); x.fillStyle = "#f5c542"; x.fill();
+      x.beginPath(); x.arc(0, 0, R * 0.13, 0, TAU); x.fillStyle = "#6e0a0a"; x.fill();
+      x.fillStyle = "#f5c542"; x.font = `${Math.round(R * 0.14)}px Bungee, Impact, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle";
+      x.fillText("?", 0, R * 0.01);
+      x.restore();
+    }
+    indexAt(rot) { const s = TAU / this.names.length; return Math.floor((((-rot) % TAU) + TAU) % TAU / s); }
+    spinTo(name, onTick, onDone) {
+      const n = this.names.length, s = TAU / n, i = this.names.indexOf(name);
+      const target = -(i * s + s * (0.3 + Math.random() * 0.4));
+      const start = this.rot;
+      let delta = (((target - start) % TAU) + TAU) % TAU;
+      delta += TAU * (6 + Math.floor(Math.random() * 2));
+      const dur = 6500 + Math.random() * 800, t0 = performance.now();
+      let last = this.indexAt(start);
+      const ease = t => 1 - Math.pow(1 - t, 4);
+      const step = now => {
+        const t = Math.min(1, (now - t0) / dur);
+        this.rot = start + delta * ease(t); this.draw();
+        const idx = this.indexAt(this.rot); if (idx !== last) { last = idx; onTick(); }
+        if (t < 1) requestAnimationFrame(step); else { this.done = true; onDone(); }
+      };
+      requestAnimationFrame(step);
+    }
+  }
+  const wheels = [
+    new Wheel(document.getElementById("wheel0"), NAMES),
+    new Wheel(document.getElementById("wheel1"), NAMES.filter(n => n !== PICKS[0]))
+  ];
+  // idle bulb shimmer
+  setInterval(() => wheels.forEach(w => { if (w.c.offsetWidth && !w.spinning) w.draw(); }), 300);
+
+  const reveal = document.getElementById("reveal");
+  document.querySelectorAll("[data-spin]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const k = +btn.dataset.spin, w = wheels[k];
+      if (w.spinning || w.done) return;
+      audio(); w.spinning = true; btn.disabled = true;
+      const ptr = btn.closest("section").querySelector(".pointer");
+      ptr.classList.add("wiggle");
+      w.spinTo(PICKS[k], sfx.tick, () => {
+        w.spinning = false; ptr.classList.remove("wiggle");
+        sfx.ding();
+        setTimeout(() => {
+          document.getElementById("revealName").textContent = PICKS[k].toUpperCase();
+          reveal.classList.add("show"); sfx.fanfare(); burst(220);
+          setTimeout(() => sfx.applause(), 600);
+          gates[cur] = true; updateNav();
+        }, 700);
+      });
+    });
+  });
+  document.getElementById("revealGo").addEventListener("click", () => { reveal.classList.remove("show"); go(cur + 1); });
+
+  // ---------- timers ----------
+  document.querySelectorAll("[data-timer]").forEach(el => {
+    const total = +el.dataset.timer, C = 2 * Math.PI * 44;
+    el.innerHTML = `<div class="ring"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="44"/>
+      <circle class="fg" cx="50" cy="50" r="44" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg><div class="num">${total}</div></div>
+      <div class="tbtns"><button class="btn small" data-t="go">START</button><button class="btn small red" data-t="reset">RESET</button></div>`;
+    const ring = el.querySelector(".ring"), fg = el.querySelector(".fg"), num = el.querySelector(".num"), goBtn = el.querySelector('[data-t="go"]');
+    let left = total, iv = null;
+    const render = () => { num.textContent = left; fg.style.strokeDashoffset = C * (1 - left / total); };
+    const stop = () => { clearInterval(iv); iv = null; goBtn.textContent = left > 0 ? "START" : "START"; };
+    goBtn.addEventListener("click", () => {
+      audio();
+      if (iv) { stop(); goBtn.textContent = "RESUME"; return; }
+      if (left <= 0) { left = total; ring.classList.remove("done"); render(); }
+      goBtn.textContent = "PAUSE"; sfx.whoosh();
+      iv = setInterval(() => {
+        left--; render();
+        if (left <= 5 && left > 0) sfx.tick();
+        if (left <= 0) { stop(); ring.classList.add("done"); sfx.buzzer(); }
+      }, 1000);
+    });
+    el.querySelector('[data-t="reset"]').addEventListener("click", () => { stop(); left = total; ring.classList.remove("done"); render(); });
+    el._stop = stop;
+    render();
+  });
+
+  // ---------- meanings ----------
+  const MEANINGS = {
+    v1: [
+      ["🏁", "The Big Race", "Race a classmate, nose to nose. Pick your rival!"],
+      ["🎙️", "Olympic Final", "Your hosts commentate it live, gold medal on the line."],
+      ["🦁", "Nature Documentary", "The rare Nose-Pusher, observed in the wild."],
+      ["🥊", "Training Montage", "Rocky-style. Every push gets you stronger."],
+      ["🎬", "Movie Climax", "Slow motion. Dramatic music. The fate of the world."],
+      ["🎭", "Opera", "Every move is sung. Loudly."],
+      ["🧑‍🍳", "Cooking Show", "The pencil is the main ingredient. Explain each step."],
+      ["❓", "Your Own Meaning", "Make it up! What does the boulder mean to you?", "own"]
+    ],
+    v2: [
+      ["🏆", "Dog Show Champion", "Strut your rock for the judges. Best in Show!"],
+      ["🏁", "Pet Race", "Your rock vs. a classmate's pet. Pick your rival!"],
+      ["🦁", "Nature Documentary", "A wild rock is finally tamed. Hushed narration."],
+      ["💔", "Tearful Goodbye", "Your last walk with your best friend."],
+      ["👠", "Fashion Runway", "The rock is the model. Work it."],
+      ["🎭", "Opera", "A tragic aria for a rock that won't move."],
+      ["🎙️", "Olympic Final", "Your hosts commentate the world's first rock-walk final."],
+      ["❓", "Your Own Meaning", "Make it up! What does your pet rock mean to you?", "own"]
+    ]
+  };
+  Object.entries(MEANINGS).forEach(([k, list]) => {
+    const g = document.querySelector(`[data-meanings="${k}"]`);
+    list.forEach(([em, t, d, own]) => {
+      const c = document.createElement("div"); c.className = "meaning" + (own ? " own" : "");
+      c.innerHTML = `<div class="em">${em}</div><div class="t">${t}</div><div class="d">${d}</div>`;
+      c.addEventListener("click", () => choose(g, c)); g.appendChild(c);
+    });
+  });
+  function choose(g, c) {
+    audio(); g.querySelectorAll(".meaning").forEach(m => m.classList.remove("chosen", "flash"));
+    c.classList.add("chosen"); sfx.ding(); burst(60);
+  }
+  document.querySelectorAll("[data-mystery]").forEach(btn => btn.addEventListener("click", () => {
+    audio();
+    const g = document.querySelector(`[data-meanings="${btn.dataset.mystery}"]`);
+    const cards = [...g.querySelectorAll(".meaning:not(.own)")];
+    g.querySelectorAll(".meaning").forEach(m => m.classList.remove("chosen", "flash"));
+    btn.disabled = true;
+    const final = Math.floor(Math.random() * cards.length);
+    const hops = 18 + final; let i = 0, delay = 60;
+    const hop = () => {
+      cards.forEach(m => m.classList.remove("flash"));
+      cards[i % cards.length].classList.add("flash"); sfx.tick();
+      if (i >= hops) { choose(g, cards[i % cards.length]); btn.disabled = false; return; }
+      i++; delay *= 1.09; setTimeout(hop, delay);
+    };
+    hop();
+  }));
+
+  // ---------- reveals / applause ----------
+  document.querySelectorAll("[data-reveal]").forEach(b => b.addEventListener("click", () => {
+    audio(); b.closest("section").querySelector(".answer").classList.add("show"); b.style.display = "none";
+    sfx.ding(); burst(80);
+  }));
+  document.querySelectorAll("[data-applause]").forEach(b => b.addEventListener("click", () => { audio(); sfx.applause(); sfx.fanfare(); burst(240); }));
+
+  // ---------- navigation ----------
+  const secs = [...document.querySelectorAll("#stage section")];
+  const gates = secs.map(s => !s.hasAttribute("data-gate"));
+  const dots = document.getElementById("dots");
+  secs.forEach(() => dots.appendChild(document.createElement("i")));
+  let cur = 0;
+  function updateNav() {
+    document.getElementById("back").disabled = cur === 0;
+    document.getElementById("next").disabled = cur === secs.length - 1 || !gates[cur];
+    [...dots.children].forEach((d, i) => d.classList.toggle("on", i === cur));
+  }
+  function go(i) {
+    if (i < 0 || i >= secs.length) return;
+    if (i > cur && !gates[cur]) return;
+    secs[cur].querySelectorAll("[data-timer]").forEach(t => t._stop && t._stop());
+    secs[cur].classList.remove("active"); cur = i; secs[cur].classList.add("active");
+    requestAnimationFrame(() => { placeBulbs(); wheels.forEach(w => w.size()); });
+    updateNav();
+  }
+  document.querySelectorAll("[data-next]").forEach(b => b.addEventListener("click", () => { audio(); sfx.whoosh(); go(cur + 1); }));
+  document.getElementById("next").addEventListener("click", () => go(cur + 1));
+  document.getElementById("back").addEventListener("click", () => go(cur - 1));
+  const muteBtn = document.getElementById("mute");
+  muteBtn.addEventListener("click", () => { muted = !muted; muteBtn.innerHTML = muted ? "&#128263;" : "&#128266;"; });
+  const fullscreen = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.getElementById("full").addEventListener("click", fullscreen);
+  addEventListener("keydown", e => {
+    if (reveal.classList.contains("show")) { if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight") { e.preventDefault(); document.getElementById("revealGo").click(); } return; }
+    if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); go(cur + 1); }
+    else if (e.key === " ") { e.preventDefault(); const s = secs[cur].querySelector("[data-spin]"); if (s && !s.disabled) s.click(); else go(cur + 1); }
+    else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(cur - 1); }
+    else if (e.key.toLowerCase() === "f") fullscreen();
+    else if (e.key.toLowerCase() === "m") muteBtn.click();
+  });
+  addEventListener("resize", () => wheels.forEach(w => w.size()));
+
+  secs[0].classList.add("active");
+  document.fonts && document.fonts.ready.then(() => { placeBulbs(); wheels.forEach(w => w.size()); });
+  requestAnimationFrame(placeBulbs);
+  updateNav();
+})();
+</script>
+</body>
+</html>
